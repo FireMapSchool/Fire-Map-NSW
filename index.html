@@ -1,0 +1,2883 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FRNSW Multi-Station Map School (v0.1.2)</title>
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --surface-3: #283548;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #dc2626;
+      --accent-hover: #b91c1c;
+      --accent-soft: rgba(220, 38, 38, 0.16);
+      --ok: #22c55e;
+      --ok-soft: rgba(34, 197, 94, 0.16);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.16);
+      --info: #38bdf8;
+      --info-soft: rgba(56, 189, 248, 0.16);
+      --tram: #a855f7;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      --sidebar-w: 360px;
+    }
+
+    html.light {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #e2e8f0;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #b91c1c;
+      --accent-hover: #991b1b;
+      --accent-soft: rgba(185, 28, 28, 0.1);
+      --ok: #15803d;
+      --ok-soft: rgba(21, 128, 61, 0.12);
+      --warn: #b45309;
+      --warn-soft: rgba(180, 83, 9, 0.12);
+      --info: #0369a1;
+      --info-soft: rgba(3, 105, 161, 0.12);
+      --tram: #7e22ce;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .app-shell {
+      display: flex;
+      height: 100vh;
+      width: 100%;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-w);
+      min-width: var(--sidebar-w);
+      max-width: var(--sidebar-w);
+      height: 100%;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 20;
+      transition: transform 0.22s ease;
+    }
+
+    .sidebar-header {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 800;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(220, 38, 38, 0.35);
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 13.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .icon-btn:hover { background: var(--surface-3); }
+
+    .sidebar-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    label.field-label {
+      font-size: 11px;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    input[type="text"], select {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12.5px;
+      outline: none;
+    }
+
+    input[type="text"]:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .row-wrap {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .btn {
+      padding: 7px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-3);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) { background: var(--border); }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-sm { padding: 5px 8px; font-size: 11.5px; }
+    .btn-full { width: 100%; }
+
+    .seg-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .seg-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .seg-tab.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .badge-ok { background: var(--ok-soft); color: var(--ok); }
+    .badge-warn { background: var(--warn-soft); color: var(--warn); }
+    .badge-info { background: var(--info-soft); color: var(--info); }
+    .badge-red { background: var(--accent-soft); color: var(--accent); }
+    .badge-tram { background: rgba(168, 85, 247, 0.16); color: var(--tram); }
+    .badge-muted { background: var(--surface-3); color: var(--muted); }
+
+    .station-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; }
+
+    .toggle-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .toggle-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-item input {
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    /* Status Banner inside sidebar */
+    .status-box {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 11.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .status-box.ok { border-color: rgba(34, 197, 94, 0.45); }
+    .status-box.warn { border-color: rgba(245, 158, 11, 0.5); }
+    .status-box.err { border-color: rgba(220, 38, 38, 0.6); }
+
+    .spinner {
+      width: 12px;
+      height: 12px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Street list in explore */
+    .street-list {
+      max-height: 210px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--surface);
+    }
+
+    .street-row {
+      padding: 6px 9px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+    }
+
+    .street-row:last-child { border-bottom: none; }
+    .street-row:hover { background: var(--surface-3); }
+    .street-row.active { background: var(--accent-soft); border-left: 3px solid var(--accent); }
+
+    /* Drill styles */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 6px;
+      text-align: center;
+    }
+
+    .kpi-val {
+      font-size: 17px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .kpi-label {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .choice-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      border-color: var(--info);
+      background: var(--surface-3);
+    }
+
+    .choice-btn .key-cap {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      background: var(--surface-3);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .choice-btn.correct {
+      background: var(--ok-soft);
+      border-color: var(--ok);
+      color: var(--text);
+    }
+
+    .choice-btn.correct .key-cap {
+      background: var(--ok);
+      color: #fff;
+    }
+
+    .choice-btn.wrong {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .choice-btn.wrong .key-cap {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    /* Map pane */
+    .map-wrap {
+      flex: 1;
+      position: relative;
+      height: 100%;
+      min-width: 0;
+      background: #0f172a;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+      min-height: 400px;
+    }
+
+    /* Floating top-left basemap/mobile controls on map */
+    .map-topbar {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 52px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      flex-wrap: wrap;
+    }
+
+    .map-pill {
+      pointer-events: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 5px 8px;
+      box-shadow: var(--shadow);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .map-pill select {
+      width: auto;
+      padding: 3px 6px;
+      font-size: 12px;
+      font-weight: 600;
+      border: none;
+      background: transparent;
+      color: var(--text);
+    }
+
+    .mobile-toggle {
+      display: none;
+    }
+
+    /* Floating status toast */
+    .toast {
+      position: absolute;
+      bottom: 34px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      display: none;
+      align-items: center;
+      gap: 8px;
+      max-width: 90%;
+    }
+
+    .toast.show { display: inline-flex; }
+
+    /* Station marker */
+    .frnsw-marker {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #dc2626;
+      border: 3px solid #ffffff;
+      color: #fff;
+      font-weight: 800;
+      font-size: 10.5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+    }
+
+    /* Legend pill bottom left */
+    .map-legend {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      z-index: 10;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 10.5px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: var(--shadow);
+      flex-wrap: wrap;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 4px;
+      border-radius: 2px;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    /* MapLibre popup theming */
+    .maplibregl-popup-content {
+      background: var(--surface) !important;
+      color: var(--text) !important;
+      border: 1px solid var(--border);
+      border-radius: 9px !important;
+      padding: 10px 12px !important;
+      box-shadow: var(--shadow) !important;
+      font-family: Inter, -apple-system, sans-serif;
+      font-size: 12px;
+      min-width: 190px;
+    }
+    .maplibregl-popup-tip {
+      border-top-color: var(--surface) !important;
+      border-bottom-color: var(--surface) !important;
+    }
+    .maplibregl-popup-close-button {
+      color: var(--muted) !important;
+      font-size: 16px;
+      padding: 2px 6px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Responsive mobile/narrow Canvas layout */
+    @media (max-width: 820px) {
+      .sidebar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: min(340px, 88vw);
+        min-width: 0;
+        max-width: 88vw;
+        box-shadow: var(--shadow);
+      }
+      .sidebar.collapsed {
+        transform: translateX(-105%);
+      }
+      .mobile-toggle {
+        display: inline-flex;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-badge">FRNSW</div>
+          <div class="brand-text">
+            <div class="brand-title">Multi-Station Map School</div>
+            <div class="brand-sub">v0.1.2 · Zero-Key 2D Prototype · ME1 Pilot</div>
+          </div>
+        </div>
+        <div class="row">
+          <button class="icon-btn" id="themeToggle" title="Toggle Dark / Light Theme" aria-label="Toggle theme">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+          </button>
+          <button class="icon-btn mobile-toggle" id="closeSidebarBtn" title="Hide Sidebar" aria-label="Hide sidebar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M15 18l-6-6 6-6"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="sidebar-body">
+        <!-- Station Selector -->
+        <section class="card">
+          <div class="card-title">
+            <span>Station Selector</span>
+            <span class="badge badge-info" id="stationZoneBadge">ME1</span>
+          </div>
+          <div>
+            <label class="field-label" for="stationFilter">Search station number or name</label>
+            <input type="text" id="stationFilter" placeholder="e.g. 001, 003, Pyrmont..." />
+          </div>
+          <div>
+            <select id="stationSelect" aria-label="Select FRNSW Station"></select>
+          </div>
+          <div class="station-meta" id="stationMeta"></div>
+        </section>
+
+        <!-- Overpass Road Data Status -->
+        <section class="card">
+          <div class="card-title">
+            <span>Road Data (Overpass API)</span>
+            <span class="badge badge-muted" id="dataSourceBadge">IDLE</span>
+          </div>
+          <div class="status-box" id="statusBox">
+            <div class="row" style="justify-content: space-between;">
+              <span id="statusText">Ready to fetch ~1.5 km precinct roads.</span>
+              <span class="spinner hidden" id="statusSpinner"></span>
+            </div>
+            <div class="muted" id="statusCounts" style="color: var(--muted); font-size: 11px;"></div>
+          </div>
+          <div class="row-wrap">
+            <button class="btn btn-sm btn-primary" id="btnFetchOverpass">Fetch Live</button>
+            <button class="btn btn-sm" id="btnUploadJson">Upload .json</button>
+            <button class="btn btn-sm" id="btnExportJson" disabled>Export Cache</button>
+            <button class="btn btn-sm" id="btnClearCache" title="Clear cached Overpass data for this station">Clear</button>
+            <input type="file" id="jsonFileInput" accept=".json,application/json" class="hidden" />
+          </div>
+        </section>
+
+        <!-- Mode Switcher -->
+        <div class="seg-tabs" role="tablist">
+          <button class="seg-tab active" id="tabExplore" role="tab" aria-selected="true">Explore Mode</button>
+          <button class="seg-tab" id="tabDrill" role="tab" aria-selected="false">Blind Street ID Drill</button>
+        </div>
+
+        <!-- EXPLORE MODE PANEL -->
+        <div id="explorePanel" style="display:flex; flex-direction:column; gap:12px;">
+          <section class="card">
+            <div class="card-title"><span>Map Layers</span></div>
+            <div class="toggle-list">
+              <label class="toggle-item">
+                <span>Show street network overlay</span>
+                <input type="checkbox" id="chkStreets" checked />
+              </label>
+              <label class="toggle-item">
+                <span>Show one-way direction arrows</span>
+                <input type="checkbox" id="chkOneWay" checked />
+              </label>
+              <label class="toggle-item">
+                <span>Highlight tram / light-rail corridors</span>
+                <input type="checkbox" id="chkTram" checked />
+              </label>
+              <label class="toggle-item">
+                <span>Show local overrides (fire lanes)</span>
+                <input type="checkbox" id="chkOverrides" checked />
+              </label>
+              <label class="toggle-item">
+                <span>Show ~1.5 km turnout radius</span>
+                <input type="checkbox" id="chkRadius" checked />
+              </label>
+            </div>
+          </section>
+
+          <section class="card" id="selectedStreetCard">
+            <div class="card-title">
+              <span>Selected Street</span>
+              <span class="badge badge-muted" id="selectedBadge">Click map</span>
+            </div>
+            <div id="selectedStreetDetails" style="color: var(--muted); font-size: 12px;">
+              Click any highlighted street on the map (or choose from the list below) to inspect one-way direction, road class, light-rail corridor status, and house-number range.
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-title">
+              <span>Named Streets</span>
+              <span class="badge badge-muted" id="streetListCount">0</span>
+            </div>
+            <input type="text" id="streetSearch" placeholder="Filter loaded streets..." />
+            <div class="street-list" id="streetList">
+              <div style="padding:10px; color:var(--muted); font-size:11.5px;">No streets loaded yet.</div>
+            </div>
+          </section>
+        </div>
+
+        <!-- DRILL MODE PANEL -->
+        <div id="drillPanel" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
+          <section class="card">
+            <div class="card-title">
+              <span>Session Score</span>
+              <button class="btn btn-sm" id="btnResetScore">Reset</button>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi">
+                <div class="kpi-val" id="kpiStreak">0</div>
+                <div class="kpi-label">Streak</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-val" id="kpiBest">0</div>
+                <div class="kpi-label">Best</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-val" id="kpiAcc">—</div>
+                <div class="kpi-label">Accuracy</div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-title">
+              <span>Identify Highlighted Street</span>
+              <span class="badge badge-warn" id="drillPoolBadge">0 streets</span>
+            </div>
+            <div id="drillPromptText" style="font-size:12px; color:var(--muted);">
+              Load road data for a station, then press <strong>Start / Next Street</strong> to begin. Numeric-only names (e.g. <code>/^\d+$/</code>) are automatically excluded.
+            </div>
+            <div class="choice-list" id="drillChoices"></div>
+            <div id="drillFeedback" style="font-size:12px; min-height: 18px;"></div>
+            <div class="row">
+              <button class="btn btn-primary btn-full" id="btnNextQuestion">Start / Next Street</button>
+              <button class="btn" id="btnCenterDrill" title="Re-center on highlighted street (R)">Zoom</button>
+            </div>
+            <div style="font-size:10.5px; color:var(--muted); text-align:center;">
+              Shortcuts: <b>1–4</b> Answer · <b>N</b> / <b>Enter</b> Next · <b>R</b> Re-center
+            </div>
+          </section>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Map Pane -->
+    <main class="map-wrap">
+      <div class="map-topbar">
+        <button class="icon-btn mobile-toggle" id="openSidebarBtn" title="Open Sidebar" aria-label="Open sidebar" style="pointer-events:auto; box-shadow:var(--shadow);">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 12h18M3 6h18M3 18h18"></path>
+          </svg>
+        </button>
+
+        <div class="map-pill">
+          <span style="font-size:11px; color:var(--muted); font-weight:700;">BASEMAP</span>
+          <select id="basemapSelect" aria-label="Choose basemap">
+            <option value="nsw-base">NSW SIX Maps — Base</option>
+            <option value="nsw-imagery">NSW SIX Maps — Imagery</option>
+            <option value="carto-voyager">CARTO Voyager (GL Vector)</option>
+            <option value="carto-positron">CARTO Positron (GL Vector)</option>
+            <option value="carto-dark">CARTO Dark Matter (GL Vector)</option>
+            <option value="esri-street">Fallback — Esri World Street</option>
+          </select>
+        </div>
+
+        <div class="map-pill" id="lock2dBadge" title="Flat top-down 2D locked: pitch 0°, bearing 0°">
+          <span class="badge badge-ok" id="rendererBadge" style="padding:2px 6px;">2D LOCKED · 0°/0°</span>
+        </div>
+      </div>
+
+      <div id="map"></div>
+      <canvas id="fallbackCanvas" class="hidden" style="position:absolute; inset:0; width:100%; height:100%; display:block; cursor:grab; touch-action:none;"></canvas>
+      <div id="fallbackControls" class="hidden" style="position:absolute; top:10px; right:10px; z-index:12; display:flex; flex-direction:column; gap:4px;">
+        <button class="icon-btn" id="fbZoomIn" title="Zoom in" style="box-shadow:var(--shadow); font-weight:800; font-size:15px;">+</button>
+        <button class="icon-btn" id="fbZoomOut" title="Zoom out" style="box-shadow:var(--shadow); font-weight:800; font-size:15px;">−</button>
+        <button class="icon-btn" id="fbHome" title="Center on station" style="box-shadow:var(--shadow); font-size:12px;">⌂</button>
+      </div>
+      <div id="mapErrorBanner" class="hidden" style="position:absolute; inset:60px 20px auto 20px; z-index:25; background:var(--surface); border:2px solid var(--accent); border-radius:10px; padding:14px 16px; box-shadow:var(--shadow); max-width:520px; margin:0 auto;">
+        <div style="font-weight:800; color:var(--accent); margin-bottom:4px;" id="mapErrorTitle">Map Library Unavailable</div>
+        <div style="font-size:12px; color:var(--muted);" id="mapErrorBody"></div>
+      </div>
+
+      <div class="map-legend" id="mapLegend">
+        <span><span class="legend-dot" style="background:#38bdf8;"></span>Two-way</span>
+        <span><span class="legend-dot" style="background:#f97316;"></span>One-way</span>
+        <span><span class="legend-dot" style="background:#a855f7;"></span>Tram / Light Rail</span>
+        <span><span class="legend-dot" style="background:#ef4444;"></span>Fire Lane Exit</span>
+        <span><span class="legend-dot" style="background:#facc15;"></span>Active Drill</span>
+      </div>
+
+      <div class="toast" id="toast"></div>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. Default Pilot Stations Config (ME1) — mirrors stations.json
+    // =========================================================================
+    const DEFAULT_STATIONS = [
+      {
+        number: "001",
+        name: "City of Sydney",
+        zone: "ME1",
+        staffing: "Permanent",
+        address: "213–217 Castlereagh St, Sydney NSW 2000",
+        phone: "02 9493 1001",
+        lat: -33.87516,
+        lng: 151.20878,
+        coordinateStatus: "exact",
+        turnoutRadiusM: 1500,
+        turnoutPolygon: null,
+        overrides: {
+          fireLaneExits: [
+            {
+              label: "Bathurst St Fire Lane Exit (Left Turn)",
+              description: "Emergency left-turn fire lane exit from Station 001 onto Bathurst Street.",
+              coordinates: [
+                [151.20878, -33.87516],
+                [151.20835, -33.87512]
+              ]
+            }
+          ],
+          tramCorridors: [
+            {
+              label: "George St Light Rail Corridor (L2/L3)",
+              description: "Emergency-response permission applies along shared tramways and bus lanes.",
+              streetName: "George Street"
+            }
+          ],
+          notes: "Squares 1 & 3 CBD turnout precinct covering Town Hall, Central edge, Barangaroo approaches, and Surry Hills fringe."
+        }
+      },
+      {
+        number: "003",
+        name: "The Rocks",
+        zone: "ME1",
+        staffing: "Permanent",
+        address: "166 Kent Street, The Rocks NSW 2000",
+        phone: "02 9493 1003",
+        lat: -33.86191,
+        lng: 151.20404,
+        coordinateStatus: "exact-osm",
+        turnoutRadiusM: 1500,
+        turnoutPolygon: null,
+        overrides: {
+          fireLaneExits: [],
+          tramCorridors: [
+            {
+              label: "George St / Circular Quay Light Rail (L2/L3)",
+              description: "Terminus precinct around Circular Quay and Alfred Street.",
+              streetName: "George Street"
+            }
+          ],
+          notes: "Heritage sandstone precinct covering The Rocks, Millers Point, Barangaroo North, and Harbour Bridge southern approaches."
+        }
+      },
+      {
+        number: "004",
+        name: "Darlinghurst",
+        zone: "ME1",
+        staffing: "Permanent",
+        address: "100–102 Victoria Street, Darlinghurst NSW 2010",
+        phone: "02 9493 1004",
+        lat: -33.87603,
+        lng: 151.22177,
+        coordinateStatus: "exact-ref",
+        turnoutRadiusM: 1500,
+        turnoutPolygon: null,
+        overrides: {
+          fireLaneExits: [],
+          tramCorridors: [],
+          notes: "Corner of Victoria Street and Darlinghurst Road. Covers Darlinghurst, Kings Cross, Potts Point, and Elizabeth Bay fringe."
+        }
+      },
+      {
+        number: "038",
+        name: "Pyrmont",
+        zone: "ME1",
+        staffing: "Permanent",
+        address: "147 Pyrmont Street, Pyrmont NSW 2009",
+        phone: "02 9493 1038",
+        lat: -33.87145,
+        lng: 151.19571,
+        coordinateStatus: "approx-15m-osm-offset",
+        turnoutRadiusM: 1500,
+        turnoutPolygon: null,
+        overrides: {
+          fireLaneExits: [],
+          tramCorridors: [
+            {
+              label: "Inner West Light Rail (L1)",
+              description: "Runs through Pyrmont / Darling Harbour (Convention, Pyrmont Bay, The Star stops).",
+              streetName: "Pyrmont Street"
+            }
+          ],
+          notes: "Corner of Pyrmont Street and Gipps Street. Estimated coordinate derived from OSM landmark offset (140 m NE of Verizon Data Centre at -33.87234, 151.19464)."
+        }
+      }
+    ];
+
+    // Keyless Basemap Styles
+    // Note: NSW SIX Maps public ArcGIS raster services are keyless ({z}/{y}/{x}).
+    // As of late 2026, CARTO GL vector style JSONs remain keyless (raster tiles require a key).
+    const BASEMAPS = {
+      "nsw-base": {
+        label: "NSW SIX Maps — Base",
+        type: "raster",
+        style: {
+          version: 8,
+          sources: {
+            "nsw-base-src": {
+              type: "raster",
+              tiles: ["https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_Base_Map/MapServer/tile/{z}/{y}/{x}"],
+              tileSize: 256,
+              maxzoom: 19,
+              attribution: "© Spatial Services NSW (SIX Maps)"
+            }
+          },
+          layers: [
+            { id: "bg-layer", type: "background", paint: { "background-color": "#1e293b" } },
+            { id: "nsw-base-layer", type: "raster", source: "nsw-base-src" }
+          ]
+        }
+      },
+      "nsw-imagery": {
+        label: "NSW SIX Maps — Imagery",
+        type: "raster",
+        style: {
+          version: 8,
+          sources: {
+            "nsw-img-src": {
+              type: "raster",
+              tiles: ["https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_Imagery/MapServer/tile/{z}/{y}/{x}"],
+              tileSize: 256,
+              maxzoom: 20,
+              attribution: "© Spatial Services NSW (SIX Maps Imagery)"
+            }
+          },
+          layers: [
+            { id: "bg-layer", type: "background", paint: { "background-color": "#0f172a" } },
+            { id: "nsw-img-layer", type: "raster", source: "nsw-img-src" }
+          ]
+        }
+      },
+      "carto-voyager": {
+        label: "CARTO Voyager (GL Vector)",
+        type: "vector",
+        style: "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json"
+      },
+      "carto-positron": {
+        label: "CARTO Positron (GL Vector)",
+        type: "vector",
+        style: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json"
+      },
+      "carto-dark": {
+        label: "CARTO Dark Matter (GL Vector)",
+        type: "vector",
+        style: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json"
+      },
+      "esri-street": {
+        label: "Fallback — Esri World Street",
+        type: "raster",
+        style: {
+          version: 8,
+          sources: {
+            "esri-src": {
+              type: "raster",
+              tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}"],
+              tileSize: 256,
+              maxzoom: 19,
+              attribution: "Tiles © Esri"
+            }
+          },
+          layers: [
+            { id: "bg-layer", type: "background", paint: { "background-color": "#e2e8f0" } },
+            { id: "esri-layer", type: "raster", source: "esri-src" }
+          ]
+        }
+      }
+    };
+
+    const OVERPASS_ENDPOINTS = [
+      "https://overpass-api.de/api/interpreter",
+      "https://overpass.kumi.systems/api/interpreter"
+    ];
+
+    const CACHE_PREFIX = "frnsw_msms_v01_cache_";
+    const SCORE_KEY = "frnsw_msms_v01_score";
+    const THEME_KEY = "frnsw_msms_v01_theme";
+
+    // App State
+    const state = {
+      stations: [...DEFAULT_STATIONS],
+      activeStation: DEFAULT_STATIONS[0],
+      basemapId: "nsw-base",
+      mode: "explore", // "explore" | "drill"
+      memCache: new Map(), // stationNumber -> parsedData
+      activeData: null,
+      selectedStreetName: null,
+      abortCtrl: null,
+      tileErrorCount: 0,
+      hasFallbackPrompted: false,
+      layersReady: false,
+      useFallbackCanvas: false,
+      highlightColor: "#facc15",
+      fb: {
+        centerLng: 151.20878,
+        centerLat: -33.87516,
+        zoom: 14.6,
+        dragging: false,
+        dragStartX: 0,
+        dragStartY: 0,
+        dragStartLng: 0,
+        dragStartLat: 0,
+        moved: false,
+        tileCache: new Map(),
+        rafId: null
+      },
+      toggles: {
+        streets: true,
+        oneWay: true,
+        tram: true,
+        overrides: true,
+        radius: true
+      },
+      drill: {
+        pool: [],
+        target: null,
+        choices: [],
+        answered: false,
+        streak: 0,
+        best: 0,
+        correct: 0,
+        total: 0
+      }
+    };
+
+    let map = null;
+    let stationMarker = null;
+    let activePopup = null;
+    let toastTimer = null;
+
+    // Safe localStorage wrappers
+    function lsGet(key) {
+      try { return window.localStorage.getItem(key); } catch (e) { return null; }
+    }
+    function lsSet(key, val) {
+      try { window.localStorage.setItem(key, val); return true; } catch (e) { return false; }
+    }
+    function lsRemove(key) {
+      try { window.localStorage.removeItem(key); } catch (e) {}
+    }
+
+    // Toast notification (no alert/confirm/prompt)
+    function showToast(msg, type = "info", duration = 3600) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.borderColor =
+        type === "err" ? "var(--accent)" :
+        type === "ok" ? "var(--ok)" :
+        type === "warn" ? "var(--warn)" : "var(--border)";
+      el.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), duration);
+    }
+
+    // Helpers
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function computeBbox(lat, lng, radiusM) {
+      const dLat = radiusM / 111320;
+      const dLng = radiusM / (111320 * Math.cos((lat * Math.PI) / 180));
+      return {
+        south: +(lat - dLat).toFixed(5),
+        west: +(lng - dLng).toFixed(5),
+        north: +(lat + dLat).toFixed(5),
+        east: +(lng + dLng).toFixed(5)
+      };
+    }
+
+    function makeCirclePolygon(lat, lng, radiusM, steps = 64) {
+      const coords = [];
+      const dLat = radiusM / 111320;
+      const dLng = radiusM / (111320 * Math.cos((lat * Math.PI) / 180));
+      for (let i = 0; i <= steps; i++) {
+        const theta = (i / steps) * Math.PI * 2;
+        coords.push([lng + Math.cos(theta) * dLng, lat + Math.sin(theta) * dLat]);
+      }
+      return {
+        type: "FeatureCollection",
+        features: [{
+          type: "Feature",
+          properties: { radiusM },
+          geometry: { type: "Polygon", coordinates: [coords] }
+        }]
+      };
+    }
+
+    function isValidDrillStreetName(name) {
+      if (!name || typeof name !== "string") return false;
+      const t = name.trim();
+      if (t.length < 2) return false;
+      if (/^\d+$/.test(t)) return false; // Exclude numeric-only names
+      return true;
+    }
+
+    // =========================================================================
+    // 2. Parse Overpass JSON into compact GeoJSON + street metadata index
+    // =========================================================================
+    function parseOverpassResponse(raw, station) {
+      const elements = Array.isArray(raw?.elements) ? raw.elements : [];
+      const nodes = new Map();
+      const addrByStreet = new Map();
+      const tramLines = [];
+      const roadFeatures = [];
+      const streetAgg = new Map(); // streetName -> { ... }
+
+      // Override tram street names
+      const overrideTrams = new Set(
+        (station.overrides?.tramCorridors || [])
+          .map(t => (t.streetName || "").toLowerCase().trim())
+          .filter(Boolean)
+      );
+
+      // First pass: index node coordinates AND address tags (supports both full nodes & out tags qt;)
+      for (const el of elements) {
+        if (el.type !== "node") continue;
+        if (typeof el.lat === "number" && typeof el.lon === "number") {
+          nodes.set(el.id, [el.lon, el.lat]);
+        }
+        const tags = el.tags || {};
+        if (tags["addr:housenumber"] && tags["addr:street"]) {
+          const sKey = String(tags["addr:street"]).trim().toLowerCase();
+          const numMatch = String(tags["addr:housenumber"]).match(/\d+/);
+          if (numMatch) {
+            const num = parseInt(numMatch[0], 10);
+            if (Number.isFinite(num)) {
+              if (!addrByStreet.has(sKey)) addrByStreet.set(sKey, []);
+              addrByStreet.get(sKey).push(num);
+            }
+          }
+        }
+      }
+
+      // Second pass: ways (roads & trams)
+      for (const el of elements) {
+        if (el.type !== "way") continue;
+        const tags = el.tags || {};
+        const coords = [];
+        if (Array.isArray(el.nodes)) {
+          for (const nid of el.nodes) {
+            const c = nodes.get(nid);
+            if (c) coords.push(c);
+          }
+        }
+        // Support pre-resolved geometry if present in custom JSON
+        if (coords.length < 2 && Array.isArray(el.geometry)) {
+          for (const pt of el.geometry) {
+            if (pt && typeof pt.lon === "number" && typeof pt.lat === "number") {
+              coords.push([pt.lon, pt.lat]);
+            }
+          }
+        }
+        if (coords.length < 2) continue;
+
+        if (tags.railway === "tram" || tags.railway === "light_rail") {
+          tramLines.push({
+            type: "Feature",
+            properties: { name: tags.name || "Light Rail / Tram", type: tags.railway },
+            geometry: { type: "LineString", coordinates: coords }
+          });
+          continue;
+        }
+
+        if (tags.highway && tags.name) {
+          const name = String(tags.name).trim();
+          const sKey = name.toLowerCase();
+          const rawOneway = String(tags.oneway || "").toLowerCase();
+          const isOneway = rawOneway === "yes" || rawOneway === "true" || rawOneway === "1" || rawOneway === "-1";
+          const isReverse = rawOneway === "-1";
+          const hasTramTag =
+            tags.railway === "tram" ||
+            tags.tram === "yes" ||
+            tags.light_rail === "yes" ||
+            overrideTrams.has(sKey);
+
+          const orderedCoords = isReverse ? [...coords].reverse() : coords;
+
+          roadFeatures.push({
+            type: "Feature",
+            properties: {
+              wayId: el.id,
+              name,
+              highway: tags.highway,
+              oneway: isOneway ? (isReverse ? "-1" : "yes") : "no",
+              isOneway,
+              lightRail: hasTramTag
+            },
+            geometry: { type: "LineString", coordinates: orderedCoords }
+          });
+
+          if (!streetAgg.has(name)) {
+            streetAgg.set(name, {
+              name,
+              highway: tags.highway,
+              segmentCount: 0,
+              onewaySegments: 0,
+              lightRail: false,
+              coords: [],
+              minLat: Infinity, maxLat: -Infinity,
+              minLng: Infinity, maxLng: -Infinity,
+              addrCount: 0,
+              addrMin: null,
+              addrMax: null,
+              addrPattern: "No addr nodes"
+            });
+          }
+          const agg = streetAgg.get(name);
+          agg.segmentCount++;
+          if (isOneway) agg.onewaySegments++;
+          if (hasTramTag) agg.lightRail = true;
+          agg.coords.push(orderedCoords);
+          for (const [lon, lat] of orderedCoords) {
+            if (lat < agg.minLat) agg.minLat = lat;
+            if (lat > agg.maxLat) agg.maxLat = lat;
+            if (lon < agg.minLng) agg.minLng = lon;
+            if (lon > agg.maxLng) agg.maxLng = lon;
+          }
+        }
+      }
+
+      // Compute house-number ranges & alternating parity
+      let totalAddrNodes = 0;
+      for (const agg of streetAgg.values()) {
+        const nums = addrByStreet.get(agg.name.toLowerCase());
+        if (nums && nums.length > 0) {
+          totalAddrNodes += nums.length;
+          nums.sort((a, b) => a - b);
+          agg.addrCount = nums.length;
+          agg.addrMin = nums[0];
+          agg.addrMax = nums[nums.length - 1];
+          const hasEven = nums.some(n => n % 2 === 0);
+          const hasOdd = nums.some(n => n % 2 === 1);
+          agg.addrPattern = (hasEven && hasOdd) ? "Alternating (odd & even)" : (hasEven ? "Even only" : "Odd only");
+        }
+      }
+
+      const streets = Array.from(streetAgg.values()).sort((a, b) => a.name.localeCompare(b.name));
+
+      return {
+        stationNumber: station.number,
+        fetchedAt: new Date().toISOString(),
+        stats: {
+          streetCount: streets.length,
+          wayCount: roadFeatures.length,
+          tramWayCount: tramLines.length,
+          addrNodeCount: totalAddrNodes
+        },
+        roads: { type: "FeatureCollection", features: roadFeatures },
+        trams: { type: "FeatureCollection", features: tramLines },
+        streets: streets.map(s => ({
+          name: s.name,
+          highway: s.highway,
+          segmentCount: s.segmentCount,
+          onewaySegments: s.onewaySegments,
+          lightRail: s.lightRail,
+          bounds: [[s.minLng, s.minLat], [s.maxLng, s.maxLat]],
+          addrCount: s.addrCount,
+          addrMin: s.addrMin,
+          addrMax: s.addrMax,
+          addrPattern: s.addrPattern
+        }))
+      };
+    }
+
+    // =========================================================================
+    // 3. Overpass Fetching + Caching
+    // =========================================================================
+    function buildOverpassQuery(station) {
+      const bb = computeBbox(station.lat, station.lng, station.turnoutRadiusM || 1500);
+      const bStr = `${bb.south},${bb.west},${bb.north},${bb.east}`;
+      return `[out:json][timeout:25];
+(
+  way["highway"]["name"]["highway"!~"^(footway|steps|corridor|elevator|platform|bridleway)$"](${bStr});
+  way["railway"="tram"](${bStr});
+);
+out body geom;
+node["addr:housenumber"]["addr:street"](${bStr});
+out tags qt;`;
+    }
+
+    function setStatus(badgeLabel, badgeClass, text, subText = "", boxClass = "", spinning = false) {
+      const badge = document.getElementById("dataSourceBadge");
+      badge.textContent = badgeLabel;
+      badge.className = `badge ${badgeClass}`;
+      document.getElementById("statusText").textContent = text;
+      document.getElementById("statusCounts").textContent = subText;
+      document.getElementById("statusBox").className = `status-box ${boxClass}`;
+      document.getElementById("statusSpinner").classList.toggle("hidden", !spinning);
+      document.getElementById("btnExportJson").disabled = !state.activeData;
+    }
+
+    function loadCachedStationData(stationNumber) {
+      if (state.memCache.has(stationNumber)) {
+        return { source: "MEM CACHE", data: state.memCache.get(stationNumber) };
+      }
+      const raw = lsGet(CACHE_PREFIX + stationNumber);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.roads && Array.isArray(parsed.streets)) {
+            state.memCache.set(stationNumber, parsed);
+            return { source: "LOCAL CACHE", data: parsed };
+          }
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    function saveCachedStationData(stationNumber, parsed) {
+      state.memCache.set(stationNumber, parsed);
+      // Only persist if compact enough for localStorage (~4MB safety)
+      try {
+        const serialized = JSON.stringify(parsed);
+        if (serialized.length < 3800000) {
+          lsSet(CACHE_PREFIX + stationNumber, serialized);
+        }
+      } catch (e) {}
+    }
+
+    function applyStationData(parsed, sourceLabel) {
+      // Ensure numeric-only street names (/^\d+$/) are excluded everywhere (Explore list + Drill)
+      if (parsed && Array.isArray(parsed.streets)) {
+        parsed.streets = parsed.streets.filter(s => isValidDrillStreetName(s.name));
+        if (parsed.stats) parsed.stats.streetCount = parsed.streets.length;
+      }
+      state.activeData = parsed;
+      const st = parsed.stats || {};
+      const dateStr = parsed.fetchedAt ? new Date(parsed.fetchedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+      setStatus(
+        sourceLabel,
+        "badge-ok",
+        `Loaded ${state.activeStation.number} — ${state.activeStation.name}${dateStr ? ` (${dateStr})` : ""}`,
+        `${st.streetCount || 0} streets · ${st.wayCount || 0} ways · ${st.tramWayCount || 0} tram · ${st.addrNodeCount || 0} addr`,
+        "ok",
+        false
+      );
+      refreshMapData();
+      renderStreetList();
+      prepareDrillPool();
+    }
+
+    async function fetchStationOverpass(station, forceLive = false) {
+      if (state.abortCtrl) {
+        state.abortCtrl.abort();
+        state.abortCtrl = null;
+      }
+
+      if (!forceLive) {
+        const cached = loadCachedStationData(station.number);
+        if (cached) {
+          applyStationData(cached.data, cached.source);
+          return;
+        }
+      }
+
+      state.activeData = null;
+      refreshMapData();
+      renderStreetList();
+      prepareDrillPool();
+
+      const query = buildOverpassQuery(station);
+      const ctrl = new AbortController();
+      state.abortCtrl = ctrl;
+      const timeoutId = setTimeout(() => ctrl.abort(), 25000);
+
+      setStatus(
+        "FETCHING",
+        "badge-info",
+        `Querying Overpass for ${station.number} (${Math.round((station.turnoutRadiusM || 1500) / 100) / 10} km bbox)...`,
+        "Using public overpass-api.de (no API key)",
+        "",
+        true
+      );
+
+      let lastErr = null;
+      for (let i = 0; i < OVERPASS_ENDPOINTS.length; i++) {
+        const url = OVERPASS_ENDPOINTS[i];
+        try {
+          if (i > 0) {
+            setStatus("RETRYING", "badge-warn", `Primary busy — trying mirror ${i + 1}...`, url, "warn", true);
+          }
+          const resp = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
+            body: "data=" + encodeURIComponent(query),
+            signal: ctrl.signal
+          });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const raw = await resp.json();
+          clearTimeout(timeoutId);
+          state.abortCtrl = null;
+
+          const parsed = parseOverpassResponse(raw, station);
+          if (parsed.stats.streetCount === 0) {
+            throw new Error("Overpass returned 0 named streets");
+          }
+          saveCachedStationData(station.number, parsed);
+          if (state.activeStation.number === station.number) {
+            applyStationData(parsed, "LIVE OSM");
+            showToast(`Loaded ${parsed.stats.streetCount} streets for Station ${station.number}`, "ok");
+          }
+          return;
+        } catch (err) {
+          lastErr = err;
+          if (ctrl.signal.aborted) break;
+        }
+      }
+
+      clearTimeout(timeoutId);
+      state.abortCtrl = null;
+      const msg = lastErr?.name === "AbortError" ? "Request timed out (25 s)." : (lastErr?.message || "Network error.");
+      setStatus(
+        "OFFLINE",
+        "badge-red",
+        `Overpass unavailable: ${msg}`,
+        "Click Fetch Live to retry or Upload .json snapshot.",
+        "err",
+        false
+      );
+      showToast("Overpass fetch failed — retry or upload a .json file", "err", 4500);
+    }
+
+    // =========================================================================
+    // 4. MapLibre Initialization (STRICT 2D: pitch 0, bearing 0, no rotation)
+    // =========================================================================
+    function createArrowIcon() {
+      const size = 24;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, size, size);
+      // Clean high-contrast chevron arrow pointing right (along line direction)
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 4.5;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(6, 5);
+      ctx.lineTo(18, 12);
+      ctx.lineTo(6, 19);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#ea580c";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(6, 5);
+      ctx.lineTo(18, 12);
+      ctx.lineTo(6, 19);
+      ctx.stroke();
+
+      const img = ctx.getImageData(0, 0, size, size);
+      return { width: size, height: size, data: new Uint8Array(img.data.buffer) };
+    }
+
+    function showMapError(title, body) {
+      const b = document.getElementById("mapErrorBanner");
+      document.getElementById("mapErrorTitle").textContent = title;
+      document.getElementById("mapErrorBody").textContent = body;
+      b.classList.remove("hidden");
+    }
+
+    function hideMapError() {
+      document.getElementById("mapErrorBanner")?.classList.add("hidden");
+    }
+
+    function loadMapLibreFallback() {
+      return new Promise((resolve, reject) => {
+        if (typeof window.maplibregl !== "undefined") return resolve(true);
+        const css = document.createElement("link");
+        css.rel = "stylesheet";
+        css.href = "https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css";
+        document.head.appendChild(css);
+
+        const s = document.createElement("script");
+        s.src = "https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js";
+        s.onload = () => resolve(typeof window.maplibregl !== "undefined");
+        s.onerror = () => reject(new Error("MapLibre CDN fallback failed"));
+        document.head.appendChild(s);
+      });
+    }
+
+
+    // =========================================================================
+    // 4b. HTML5 2D Canvas Tactical Renderer (Fallback when MapLibre/WebGL unavailable)
+    // =========================================================================
+    const FB_TILE_SIZE = 256;
+
+    function lngToWorldX(lng, zoom) {
+      return ((lng + 180) / 360) * FB_TILE_SIZE * Math.pow(2, zoom);
+    }
+    function latToWorldY(lat, zoom) {
+      const sinLat = Math.sin((lat * Math.PI) / 180);
+      const y = 0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI);
+      return y * FB_TILE_SIZE * Math.pow(2, zoom);
+    }
+    function worldXToLng(x, zoom) {
+      return (x / (FB_TILE_SIZE * Math.pow(2, zoom))) * 360 - 180;
+    }
+    function worldYToLat(y, zoom) {
+      const n = Math.PI - (2 * Math.PI * y) / (FB_TILE_SIZE * Math.pow(2, zoom));
+      return (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+    }
+
+    function activateFallbackCanvas(reason) {
+      if (state.useFallbackCanvas) return;
+      state.useFallbackCanvas = true;
+      hideMapError();
+
+      const mapDiv = document.getElementById("map");
+      if (mapDiv) mapDiv.classList.add("hidden");
+      const cv = document.getElementById("fallbackCanvas");
+      const ctrl = document.getElementById("fallbackControls");
+      cv.classList.remove("hidden");
+      ctrl.classList.remove("hidden");
+
+      const badge = document.getElementById("rendererBadge");
+      if (badge) {
+        badge.textContent = "2D CANVAS FALLBACK · 0°/0°";
+        badge.className = "badge badge-warn";
+      }
+
+      const st = state.activeStation;
+      state.fb.centerLng = st.lng;
+      state.fb.centerLat = st.lat;
+      state.fb.zoom = 14.6;
+
+      bindFallbackEvents(cv);
+      scheduleFallbackRender();
+      showToast(`2D Canvas renderer active (${reason})`, "info", 3800);
+    }
+
+    function getFallbackTileUrl(z, x, y) {
+      if (state.basemapId === "nsw-imagery") {
+        return `https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_Imagery/MapServer/tile/${z}/${y}/${x}`;
+      }
+      if (state.basemapId === "esri-street") {
+        return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${y}/${x}`;
+      }
+      // Default to NSW SIX Maps Base raster for 2D canvas
+      return `https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_Base_Map/MapServer/tile/${z}/${y}/${x}`;
+    }
+
+    function getOrLoadFbTile(z, x, y) {
+      const key = `${state.basemapId}:${z}:${x}:${y}`;
+      const cache = state.fb.tileCache;
+      if (cache.has(key)) return cache.get(key);
+      if (cache.size > 160) {
+        const firstKey = cache.keys().next().value;
+        cache.delete(firstKey);
+      }
+      const img = new Image();
+      const entry = { img, loaded: false, failed: false };
+      img.onload = () => {
+        entry.loaded = true;
+        scheduleFallbackRender();
+      };
+      img.onerror = () => {
+        entry.failed = true;
+      };
+      img.src = getFallbackTileUrl(z, x, y);
+      cache.set(key, entry);
+      return entry;
+    }
+
+    function scheduleFallbackRender() {
+      if (!state.useFallbackCanvas) return;
+      if (state.fb.rafId) return;
+      state.fb.rafId = requestAnimationFrame(() => {
+        state.fb.rafId = null;
+        renderFallbackCanvas();
+      });
+    }
+
+    function distToSegmentSq(px, py, x1, y1, x2, y2) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      if (dx === 0 && dy === 0) return (px - x1) ** 2 + (py - y1) ** 2;
+      let t = ((px - x1) * dx + (py - y1) * dy) / (dx * dx + dy * dy);
+      t = Math.max(0, Math.min(1, t));
+      const cx = x1 + t * dx;
+      const cy = y1 + t * dy;
+      return (px - cx) ** 2 + (py - cy) ** 2;
+    }
+
+    function renderFallbackCanvas() {
+      const cv = document.getElementById("fallbackCanvas");
+      if (!cv || !state.useFallbackCanvas) return;
+      const rect = cv.getBoundingClientRect();
+      const w = Math.max(10, Math.round(rect.width));
+      const h = Math.max(10, Math.round(rect.height));
+      const dpr = window.devicePixelRatio || 1;
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+        cv.width = Math.round(w * dpr);
+        cv.height = Math.round(h * dpr);
+      }
+
+      const ctx = cv.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const isLight = document.documentElement.classList.contains("light");
+      ctx.fillStyle = isLight ? "#e2e8f0" : "#0b1222";
+      ctx.fillRect(0, 0, w, h);
+
+      const z = state.fb.zoom;
+      const cxWorld = lngToWorldX(state.fb.centerLng, z);
+      const cyWorld = latToWorldY(state.fb.centerLat, z);
+      const toScreen = (lng, lat) => [
+        lngToWorldX(lng, z) - cxWorld + w / 2,
+        latToWorldY(lat, z) - cyWorld + h / 2
+      ];
+
+      // 1. Optional background raster tiles (non-blocking)
+      const tileZ = Math.max(10, Math.min(18, Math.round(z)));
+      const tileScale = Math.pow(2, z - tileZ);
+      const scaledSize = FB_TILE_SIZE * tileScale;
+      const cxTz = lngToWorldX(state.fb.centerLng, tileZ);
+      const cyTz = latToWorldY(state.fb.centerLat, tileZ);
+      const leftPx = cxTz - (w / 2) / tileScale;
+      const topPx = cyTz - (h / 2) / tileScale;
+      const txMin = Math.floor(leftPx / FB_TILE_SIZE);
+      const txMax = Math.floor((leftPx + w / tileScale) / FB_TILE_SIZE);
+      const tyMin = Math.floor(topPx / FB_TILE_SIZE);
+      const tyMax = Math.floor((topPx + h / tileScale) / FB_TILE_SIZE);
+
+      let drewAnyTile = false;
+      ctx.save();
+      ctx.globalAlpha = isLight ? 0.92 : 0.72;
+      for (let tx = txMin; tx <= txMax; tx++) {
+        for (let ty = tyMin; ty <= tyMax; ty++) {
+          const entry = getOrLoadFbTile(tileZ, tx, ty);
+          if (entry.loaded && !entry.failed) {
+            const dx = (tx * FB_TILE_SIZE - leftPx) * tileScale;
+            const dy = (ty * FB_TILE_SIZE - topPx) * tileScale;
+            try {
+              ctx.drawImage(entry.img, dx, dy, scaledSize + 0.5, scaledSize + 0.5);
+              drewAnyTile = true;
+            } catch (e) {}
+          }
+        }
+      }
+      ctx.restore();
+
+      // Subtle tactical grid if no basemap tile loaded yet
+      if (!drewAnyTile) {
+        ctx.strokeStyle = isLight ? "rgba(15,23,42,0.08)" : "rgba(148,163,184,0.1)";
+        ctx.lineWidth = 1;
+        const step = 64;
+        for (let gx = ((w / 2) % step); gx < w; gx += step) {
+          ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+        }
+        for (let gy = ((h / 2) % step); gy < h; gy += step) {
+          ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+        }
+      }
+
+      const st = state.activeStation;
+      const inDrill = state.mode === "drill";
+
+      // 2. Turnout radius ring
+      if (state.toggles.radius) {
+        const radFC = st.turnoutPolygon || makeCirclePolygon(st.lat, st.lng, st.turnoutRadiusM || 1500);
+        const ring = radFC.features?.[0]?.geometry?.coordinates?.[0] || [];
+        if (ring.length > 2) {
+          ctx.beginPath();
+          ring.forEach(([lng, lat], i) => {
+            const [sx, sy] = toScreen(lng, lat);
+            if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+          });
+          ctx.closePath();
+          ctx.fillStyle = "rgba(220,38,38,0.05)";
+          ctx.fill();
+          ctx.setLineDash([7, 5]);
+          ctx.strokeStyle = "rgba(220,38,38,0.75)";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+
+      // 3. Roads (Explore mode)
+      const baseLineW = Math.max(1.4, Math.min(7, (z - 11.5) * 1.15));
+      if (state.activeData?.roads?.features && state.toggles.streets && !inDrill) {
+        const feats = state.activeData.roads.features;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        for (const f of feats) {
+          const coords = f.geometry?.coordinates;
+          if (!coords || coords.length < 2) continue;
+          const p = f.properties || {};
+          ctx.strokeStyle = p.lightRail ? "#a855f7" : (p.isOneway ? "#f97316" : "#38bdf8");
+          ctx.lineWidth = p.lightRail ? baseLineW + 1 : baseLineW;
+          ctx.globalAlpha = 0.85;
+          ctx.beginPath();
+          coords.forEach(([lng, lat], i) => {
+            const [sx, sy] = toScreen(lng, lat);
+            if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+          });
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        // One-way directional chevrons
+        if (state.toggles.oneWay && z >= 13.8) {
+          ctx.strokeStyle = "#fff7ed";
+          ctx.lineWidth = 1.6;
+          for (const f of feats) {
+            if (!f.properties?.isOneway) continue;
+            const coords = f.geometry?.coordinates;
+            if (!coords || coords.length < 2) continue;
+            const midIdx = Math.floor(coords.length / 2);
+            const [x1, y1] = toScreen(coords[midIdx - 1][0], coords[midIdx - 1][1]);
+            const [x2, y2] = toScreen(coords[midIdx][0], coords[midIdx][1]);
+            if (Math.hypot(x2 - x1, y2 - y1) < 16) continue;
+            if (x2 < -20 || x2 > w + 20 || y2 < -20 || y2 > h + 20) continue;
+            const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+            const ang = Math.atan2(y2 - y1, x2 - x1);
+            ctx.save();
+            ctx.translate(mx, my);
+            ctx.rotate(ang);
+            ctx.beginPath();
+            ctx.moveTo(-4, -3.5);
+            ctx.lineTo(3, 0);
+            ctx.lineTo(-4, 3.5);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+
+      // 4. Tram / Light rail corridors
+      if (state.activeData?.trams?.features && state.toggles.tram && !inDrill) {
+        ctx.strokeStyle = "#a855f7";
+        ctx.lineWidth = Math.max(2, baseLineW * 0.9);
+        ctx.setLineDash([6, 4]);
+        for (const f of state.activeData.trams.features) {
+          const coords = f.geometry?.coordinates;
+          if (!coords || coords.length < 2) continue;
+          ctx.beginPath();
+          coords.forEach(([lng, lat], i) => {
+            const [sx, sy] = toScreen(lng, lat);
+            if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+          });
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+      }
+
+      // 5. Local overrides (fire lane exits)
+      if (state.toggles.overrides && (st.overrides?.fireLaneExits || []).length > 0) {
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = Math.max(4, baseLineW + 2);
+        for (const ex of st.overrides.fireLaneExits) {
+          if (!Array.isArray(ex.coordinates) || ex.coordinates.length < 2) continue;
+          ctx.beginPath();
+          ex.coordinates.forEach(([lng, lat], i) => {
+            const [sx, sy] = toScreen(lng, lat);
+            if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+          });
+          ctx.stroke();
+        }
+      }
+
+      // 6. Highlighted street (Explore selection OR Blind Street ID Drill)
+      const targetName = inDrill ? state.drill.target?.name : state.selectedStreetName;
+      if (targetName && state.activeData?.roads?.features) {
+        const match = state.activeData.roads.features.filter(f => f.properties?.name === targetName);
+        if (match.length > 0) {
+          const haloW = Math.max(10, baseLineW * 2.8);
+          const coreW = Math.max(5, baseLineW * 1.45);
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          for (const pass of [
+            { color: "rgba(0,0,0,0.68)", width: haloW },
+            { color: state.highlightColor || "#facc15", width: coreW }
+          ]) {
+            ctx.strokeStyle = pass.color;
+            ctx.lineWidth = pass.width;
+            for (const f of match) {
+              const coords = f.geometry?.coordinates;
+              if (!coords || coords.length < 2) continue;
+              ctx.beginPath();
+              coords.forEach(([lng, lat], i) => {
+                const [sx, sy] = toScreen(lng, lat);
+                if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+              });
+              ctx.stroke();
+            }
+          }
+        }
+      }
+
+      // 7. Street labels in Explore Mode when zoomed in (hidden in Drill mode!)
+      if (!inDrill && z >= 15.2 && state.activeData?.streets) {
+        ctx.font = "600 10.5px Inter, -apple-system, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        let drawn = 0;
+        for (const s of state.activeData.streets) {
+          if (drawn >= 45) break;
+          if (!isValidDrillStreetName(s.name)) continue;
+          const mLng = (s.bounds[0][0] + s.bounds[1][0]) / 2;
+          const mLat = (s.bounds[0][1] + s.bounds[1][1]) / 2;
+          const [sx, sy] = toScreen(mLng, mLat);
+          if (sx < 40 || sx > w - 40 || sy < 50 || sy > h - 50) continue;
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = isLight ? "rgba(255,255,255,0.9)" : "rgba(11,18,34,0.9)";
+          ctx.strokeText(s.name, sx, sy);
+          ctx.fillStyle = isLight ? "#0f172a" : "#f1f5f9";
+          ctx.fillText(s.name, sx, sy);
+          drawn++;
+        }
+      }
+
+      // 8. Station marker badge
+      const [stX, stY] = toScreen(st.lng, st.lat);
+      ctx.beginPath();
+      ctx.arc(stX, stY, 16, 0, Math.PI * 2);
+      ctx.fillStyle = "#dc2626";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 10.5px Inter, -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(st.number, stX, stY + 0.5);
+
+      // 9. Simple bottom-right hint / zoom readout
+      ctx.fillStyle = isLight ? "rgba(15,23,42,0.65)" : "rgba(226,232,240,0.7)";
+      ctx.font = "600 10.5px ui-monospace, Menlo, monospace";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "bottom";
+      ctx.fillText(`Z${z.toFixed(1)} · ${drewAnyTile ? "Tiles + OSM" : "OSM Vector Grid"}`, w - 12, h - 12);
+    }
+
+    function bindFallbackEvents(cv) {
+      cv.addEventListener("pointerdown", (e) => {
+        state.fb.dragging = true;
+        state.fb.moved = false;
+        state.fb.dragStartX = e.clientX;
+        state.fb.dragStartY = e.clientY;
+        state.fb.dragStartLng = state.fb.centerLng;
+        state.fb.dragStartLat = state.fb.centerLat;
+        cv.style.cursor = "grabbing";
+        try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+
+      cv.addEventListener("pointermove", (e) => {
+        if (!state.fb.dragging) return;
+        const dx = e.clientX - state.fb.dragStartX;
+        const dy = e.clientY - state.fb.dragStartY;
+        if (Math.hypot(dx, dy) > 4) state.fb.moved = true;
+        const z = state.fb.zoom;
+        const wx = lngToWorldX(state.fb.dragStartLng, z) - dx;
+        const wy = latToWorldY(state.fb.dragStartLat, z) - dy;
+        state.fb.centerLng = worldXToLng(wx, z);
+        state.fb.centerLat = worldYToLat(wy, z);
+        scheduleFallbackRender();
+      });
+
+      const endDrag = (e) => {
+        if (!state.fb.dragging) return;
+        const wasMoved = state.fb.moved;
+        state.fb.dragging = false;
+        cv.style.cursor = "grab";
+        if (!wasMoved && state.mode === "explore" && state.activeData?.roads?.features) {
+          const rect = cv.getBoundingClientRect();
+          const px = e.clientX - rect.left;
+          const py = e.clientY - rect.top;
+          const w = rect.width, h = rect.height;
+          const z = state.fb.zoom;
+          const cxWorld = lngToWorldX(state.fb.centerLng, z);
+          const cyWorld = latToWorldY(state.fb.centerLat, z);
+          let bestName = null, bestDist = 144; // 12px tolerance
+          for (const f of state.activeData.roads.features) {
+            const coords = f.geometry?.coordinates;
+            if (!coords || coords.length < 2) continue;
+            for (let i = 1; i < coords.length; i++) {
+              const x1 = lngToWorldX(coords[i - 1][0], z) - cxWorld + w / 2;
+              const y1 = latToWorldY(coords[i - 1][1], z) - cyWorld + h / 2;
+              const x2 = lngToWorldX(coords[i][0], z) - cxWorld + w / 2;
+              const y2 = latToWorldY(coords[i][1], z) - cyWorld + h / 2;
+              const d = distToSegmentSq(px, py, x1, y1, x2, y2);
+              if (d < bestDist) {
+                bestDist = d;
+                bestName = f.properties?.name || null;
+              }
+            }
+          }
+          if (bestName && isValidDrillStreetName(bestName)) {
+            selectStreet(bestName, null, false);
+          }
+        }
+      };
+
+      cv.addEventListener("pointerup", endDrag);
+      cv.addEventListener("pointercancel", endDrag);
+
+      cv.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.55 : -0.55;
+        state.fb.zoom = Math.max(12, Math.min(18.5, state.fb.zoom + delta));
+        scheduleFallbackRender();
+      }, { passive: false });
+
+      document.getElementById("fbZoomIn").addEventListener("click", () => {
+        state.fb.zoom = Math.min(18.5, state.fb.zoom + 0.6);
+        scheduleFallbackRender();
+      });
+      document.getElementById("fbZoomOut").addEventListener("click", () => {
+        state.fb.zoom = Math.max(12, state.fb.zoom - 0.6);
+        scheduleFallbackRender();
+      });
+      document.getElementById("fbHome").addEventListener("click", () => {
+        state.fb.centerLng = state.activeStation.lng;
+        state.fb.centerLat = state.activeStation.lat;
+        state.fb.zoom = 14.6;
+        scheduleFallbackRender();
+      });
+
+      window.addEventListener("resize", () => scheduleFallbackRender());
+    }
+
+    function fitFallbackToBounds(bounds) {
+      const [[minLng, minLat], [maxLng, maxLat]] = bounds;
+      if (![minLng, minLat, maxLng, maxLat].every(Number.isFinite)) return;
+      state.fb.centerLng = (minLng + maxLng) / 2;
+      state.fb.centerLat = (minLat + maxLat) / 2;
+      const cv = document.getElementById("fallbackCanvas");
+      const rect = cv.getBoundingClientRect();
+      const w = Math.max(200, rect.width - 120);
+      const h = Math.max(200, rect.height - 140);
+      let bestZ = 16.4;
+      for (let z = 17.2; z >= 12.5; z -= 0.2) {
+        const dx = Math.abs(lngToWorldX(maxLng, z) - lngToWorldX(minLng, z));
+        const dy = Math.abs(latToWorldY(minLat, z) - latToWorldY(maxLat, z));
+        if (dx <= w && dy <= h) { bestZ = z; break; }
+      }
+      state.fb.zoom = Math.min(16.6, Math.max(13.2, bestZ));
+      scheduleFallbackRender();
+    }
+
+    async function initMap() {
+      if (typeof window.maplibregl === "undefined") {
+        try {
+          await loadMapLibreFallback();
+        } catch (err) {
+          activateFallbackCanvas("MapLibre CDN unreachable");
+          return;
+        }
+      }
+
+      const st = state.activeStation;
+      const bm = BASEMAPS[state.basemapId];
+
+      try {
+        map = new maplibregl.Map({
+        container: "map",
+        style: bm.style,
+        center: [st.lng, st.lat],
+        zoom: 14.5,
+        minZoom: 10,
+        maxZoom: 19,
+        pitch: 0,
+        bearing: 0,
+        maxPitch: 0,
+        dragRotate: false,
+        pitchWithRotate: false,
+          attributionControl: true
+        });
+      } catch (err) {
+        activateFallbackCanvas("WebGL unavailable");
+        return;
+      }
+
+      // Safety timer: if MapLibre fails to finish style.load within 3.5s (e.g. blocked preview), switch to 2D Canvas
+      setTimeout(() => {
+        if (!state.layersReady && !state.useFallbackCanvas) {
+          activateFallbackCanvas("MapLibre style slow/blocked");
+        }
+      }, 3500);
+
+      // Keep MapLibre canvas sized cleanly after flex layout changes
+      setTimeout(() => { try { map && map.resize(); } catch (_) {} }, 150);
+      if (typeof ResizeObserver !== "undefined") {
+        const ro = new ResizeObserver(() => {
+          try { if (map && !state.useFallbackCanvas) map.resize(); } catch (_) {}
+          if (state.useFallbackCanvas) scheduleFallbackRender();
+        });
+        ro.observe(document.querySelector(".map-wrap"));
+      }
+
+      hideMapError();
+      map.touchZoomRotate.disableRotation();
+      map.addControl(new maplibregl.NavigationControl({ showCompass: false, visualizePitch: false }), "top-right");
+      map.addControl(new maplibregl.ScaleControl({ maxWidth: 110, unit: "metric" }), "bottom-right");
+
+      // Extra hard lock guard
+      map.on("pitch", () => { if (map.getPitch() !== 0) map.setPitch(0); });
+      map.on("rotate", () => { if (map.getBearing() !== 0) map.setBearing(0); });
+
+      map.on("style.load", () => {
+        state.tileErrorCount = 0;
+        setupCustomLayers();
+        refreshMapData();
+        updateStationMarker();
+      });
+
+      map.on("error", (e) => {
+        const msg = String(e?.error?.message || "").toLowerCase();
+        const isStyleErr = !e?.sourceId && (msg.includes("style") || msg.includes("failed to fetch") || msg.includes("cors"));
+        const isTileErr = Boolean(e?.sourceId && (e.sourceId.includes("nsw") || e.sourceId.includes("esri"))) || msg.includes("tile");
+
+        if (isStyleErr && state.basemapId !== "esri-street") {
+          showToast(`Style failed to load — falling back to Esri World Street`, "warn", 4500);
+          const sel = document.getElementById("basemapSelect");
+          sel.value = "esri-street";
+          switchBasemap("esri-street");
+          return;
+        }
+        if (isTileErr) {
+          state.tileErrorCount++;
+          if (state.tileErrorCount >= 4 && !state.hasFallbackPrompted && state.basemapId !== "esri-street") {
+            state.hasFallbackPrompted = true;
+            showToast("Basemap tiles blocked or slow — switching to Esri World Street fallback", "warn", 4500);
+            const sel = document.getElementById("basemapSelect");
+            sel.value = "esri-street";
+            switchBasemap("esri-street");
+          }
+        }
+      });
+
+      // Handle clicking on street lines in Explore mode
+      map.on("click", "streets-line", (e) => {
+        if (state.mode !== "explore") return;
+        const feat = e.features && e.features[0];
+        if (!feat) return;
+        const name = feat.properties?.name;
+        if (!name) return;
+        selectStreet(name, e.lngLat);
+      });
+
+      map.on("mouseenter", "streets-line", () => {
+        if (state.mode === "explore") map.getCanvas().style.cursor = "pointer";
+      });
+      map.on("mouseleave", "streets-line", () => {
+        map.getCanvas().style.cursor = "";
+      });
+    }
+
+    function setupCustomLayers() {
+      const emptyFC = { type: "FeatureCollection", features: [] };
+
+      if (!map.hasImage("oneway-arrow")) {
+        map.addImage("oneway-arrow", createArrowIcon());
+      }
+
+      const ensureSource = (id) => {
+        if (!map.getSource(id)) map.addSource(id, { type: "geojson", data: emptyFC });
+      };
+      ensureSource("station-radius");
+      ensureSource("streets-src");
+      ensureSource("trams-src");
+      ensureSource("overrides-src");
+      ensureSource("highlight-src");
+
+      const addSafeLayer = (def) => {
+        if (!map.getLayer(def.id)) map.addLayer(def);
+      };
+
+      // Turnout radius ring
+      addSafeLayer({
+        id: "radius-fill",
+        type: "fill",
+        source: "station-radius",
+        paint: {
+          "fill-color": "#dc2626",
+          "fill-opacity": 0.04
+        }
+      });
+      addSafeLayer({
+        id: "radius-line",
+        type: "line",
+        source: "station-radius",
+        paint: {
+          "line-color": "#dc2626",
+          "line-width": 2,
+          "line-dasharray": [4, 3],
+          "line-opacity": 0.65
+        }
+      });
+
+      // Main street network overlay (color-coded: two-way cyan, one-way orange, tram-shared purple)
+      addSafeLayer({
+        id: "streets-line",
+        type: "line",
+        source: "streets-src",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": [
+            "case",
+            ["get", "lightRail"], "#a855f7",
+            ["get", "isOneway"], "#f97316",
+            "#38bdf8"
+          ],
+          "line-width": [
+            "interpolate", ["linear"], ["zoom"],
+            12, 1.5,
+            14, 2.8,
+            16, 4.8,
+            18, 7
+          ],
+          "line-opacity": 0.72
+        }
+      });
+
+      // Tram / Light rail corridors from OSM
+      addSafeLayer({
+        id: "trams-line",
+        type: "line",
+        source: "trams-src",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": "#a855f7",
+          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 2, 15, 4, 18, 6],
+          "line-dasharray": [2, 2],
+          "line-opacity": 0.9
+        }
+      });
+
+      // Local overrides (e.g., Station 001 Bathurst St left-turn fire lane exit)
+      addSafeLayer({
+        id: "overrides-line",
+        type: "line",
+        source: "overrides-src",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": "#ef4444",
+          "line-width": ["interpolate", ["linear"], ["zoom"], 13, 3, 16, 7],
+          "line-opacity": 0.95
+        }
+      });
+
+      // One-way arrows along line direction
+      addSafeLayer({
+        id: "streets-oneway-arrows",
+        type: "symbol",
+        source: "streets-src",
+        filter: ["==", ["get", "isOneway"], true],
+        layout: {
+          "symbol-placement": "line",
+          "symbol-spacing": 90,
+          "icon-image": "oneway-arrow",
+          "icon-size": ["interpolate", ["linear"], ["zoom"], 13, 0.55, 16, 0.9],
+          "icon-allow-overlap": true,
+          "icon-rotation-alignment": "map"
+        }
+      });
+
+      // Highlighted street (Explore selection OR Blind Street ID drill)
+      // Zoom-responsive glow halo + crisp core stroke
+      addSafeLayer({
+        id: "highlight-halo",
+        type: "line",
+        source: "highlight-src",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": "#000000",
+          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 8, 14, 12, 16, 18, 18, 24],
+          "line-opacity": 0.55
+        }
+      });
+      addSafeLayer({
+        id: "highlight-core",
+        type: "line",
+        source: "highlight-src",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": "#facc15",
+          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 4, 14, 6.5, 16, 10, 18, 14],
+          "line-opacity": 1
+        }
+      });
+
+      state.layersReady = true;
+      applyLayerVisibility();
+    }
+
+    function applyLayerVisibility() {
+      if (state.useFallbackCanvas) { scheduleFallbackRender(); return; }
+      if (!state.layersReady || !map) return;
+      const inDrill = state.mode === "drill";
+      const vis = (cond) => cond ? "visible" : "none";
+
+      if (map.getLayer("streets-line")) {
+        map.setLayoutProperty("streets-line", "visibility", vis(state.toggles.streets && !inDrill));
+      }
+      if (map.getLayer("streets-oneway-arrows")) {
+        map.setLayoutProperty("streets-oneway-arrows", "visibility", vis(state.toggles.oneWay && state.toggles.streets && !inDrill));
+      }
+      if (map.getLayer("trams-line")) {
+        map.setLayoutProperty("trams-line", "visibility", vis(state.toggles.tram && !inDrill));
+      }
+      if (map.getLayer("overrides-line")) {
+        map.setLayoutProperty("overrides-line", "visibility", vis(state.toggles.overrides));
+      }
+      if (map.getLayer("radius-fill")) {
+        map.setLayoutProperty("radius-fill", "visibility", vis(state.toggles.radius));
+        map.setLayoutProperty("radius-line", "visibility", vis(state.toggles.radius));
+      }
+    }
+
+    function refreshMapData() {
+      if (state.useFallbackCanvas) { scheduleFallbackRender(); return; }
+      if (!state.layersReady || !map) return;
+      const st = state.activeStation;
+
+      // Turnout radius
+      const radFC = st.turnoutPolygon
+        ? st.turnoutPolygon
+        : makeCirclePolygon(st.lat, st.lng, st.turnoutRadiusM || 1500);
+      map.getSource("station-radius")?.setData(radFC);
+
+      // Overrides (fire lane exits)
+      const overrideFeats = (st.overrides?.fireLaneExits || []).map(ex => ({
+        type: "Feature",
+        properties: { label: ex.label, description: ex.description },
+        geometry: { type: "LineString", coordinates: ex.coordinates }
+      }));
+      map.getSource("overrides-src")?.setData({ type: "FeatureCollection", features: overrideFeats });
+
+      // Roads & trams
+      const emptyFC = { type: "FeatureCollection", features: [] };
+      map.getSource("streets-src")?.setData(state.activeData?.roads || emptyFC);
+      map.getSource("trams-src")?.setData(state.activeData?.trams || emptyFC);
+
+      updateHighlightLayer();
+      applyLayerVisibility();
+    }
+
+    function updateHighlightLayer(coreColor = "#facc15") {
+      state.highlightColor = coreColor;
+      if (state.useFallbackCanvas) { scheduleFallbackRender(); return; }
+      if (!state.layersReady || !map) return;
+      const emptyFC = { type: "FeatureCollection", features: [] };
+      const targetName = state.mode === "drill" ? state.drill.target?.name : state.selectedStreetName;
+
+      if (!targetName || !state.activeData?.roads) {
+        map.getSource("highlight-src")?.setData(emptyFC);
+        return;
+      }
+
+      const feats = state.activeData.roads.features.filter(f => f.properties?.name === targetName);
+      map.getSource("highlight-src")?.setData({ type: "FeatureCollection", features: feats });
+      if (map.getLayer("highlight-core")) {
+        map.setPaintProperty("highlight-core", "line-color", coreColor);
+      }
+    }
+
+    function updateStationMarker() {
+      if (!map) return;
+      const st = state.activeStation;
+      if (stationMarker) stationMarker.remove();
+
+      const el = document.createElement("div");
+      el.className = "frnsw-marker";
+      el.textContent = st.number;
+      el.title = `${st.number} — ${st.name}`;
+
+      const popup = new maplibregl.Popup({ offset: 20 }).setHTML(`
+        <div style="font-weight:700; font-size:13px; margin-bottom:3px;">Station ${escapeHtml(st.number)} — ${escapeHtml(st.name)}</div>
+        <div style="color:var(--muted); margin-bottom:4px;">${escapeHtml(st.address)}</div>
+        <div class="mono">${st.lat.toFixed(5)}, ${st.lng.toFixed(5)}</div>
+        ${st.overrides?.notes ? `<div style="margin-top:5px; font-size:11px; color:var(--muted);">${escapeHtml(st.overrides.notes)}</div>` : ""}
+      `);
+
+      stationMarker = new maplibregl.Marker({ element: el })
+        .setLngLat([st.lng, st.lat])
+        .setPopup(popup)
+        .addTo(map);
+    }
+
+    function switchBasemap(id) {
+      if (!BASEMAPS[id]) return;
+      state.basemapId = id;
+      if (state.useFallbackCanvas) {
+        state.fb.tileCache.clear();
+        scheduleFallbackRender();
+        return;
+      }
+      if (!map) return;
+      state.layersReady = false;
+      state.tileErrorCount = 0;
+      map.setStyle(BASEMAPS[id].style);
+    }
+
+    function fitToStreetBounds(bounds, maxZoom = 16.8) {
+      if (state.useFallbackCanvas) { if (bounds) fitFallbackToBounds(bounds); return; }
+      if (!map || !bounds) return;
+      const [[minLng, minLat], [maxLng, maxLat]] = bounds;
+      if (![minLng, minLat, maxLng, maxLat].every(Number.isFinite)) return;
+      map.fitBounds([[minLng, minLat], [maxLng, maxLat]], {
+        padding: { top: 80, bottom: 80, left: 60, right: 60 },
+        maxZoom,
+        pitch: 0,
+        bearing: 0,
+        duration: 550
+      });
+    }
+
+    // =========================================================================
+    // 5. Explore Mode UI
+    // =========================================================================
+    function renderStreetList() {
+      const container = document.getElementById("streetList");
+      const q = document.getElementById("streetSearch").value.trim().toLowerCase();
+      const streets = (state.activeData?.streets || []).filter(s =>
+        isValidDrillStreetName(s.name) && (!q || s.name.toLowerCase().includes(q))
+      );
+      document.getElementById("streetListCount").textContent = String(streets.length);
+
+      if (streets.length === 0) {
+        container.innerHTML = `<div style="padding:10px; color:var(--muted); font-size:11.5px;">${
+          state.activeData ? "No matching streets." : "No streets loaded yet."
+        }</div>`;
+        return;
+      }
+
+      container.innerHTML = streets.slice(0, 250).map(s => {
+        const isActive = s.name === state.selectedStreetName;
+        const badges = [];
+        if (s.onewaySegments > 0) badges.push(`<span class="badge badge-warn">1-WAY</span>`);
+        if (s.lightRail) badges.push(`<span class="badge badge-tram">TRAM</span>`);
+        return `<div class="street-row ${isActive ? "active" : ""}" data-street="${escapeHtml(s.name)}">
+          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(s.name)}</span>
+          <span class="row" style="gap:3px; flex-shrink:0;">${badges.join("")}</span>
+        </div>`;
+      }).join("");
+
+      container.querySelectorAll(".street-row").forEach(row => {
+        row.addEventListener("click", () => {
+          const name = row.getAttribute("data-street");
+          selectStreet(name, null, true);
+        });
+      });
+    }
+
+    function selectStreet(name, clickLngLat = null, fly = false) {
+      if (!state.activeData) return;
+      const meta = state.activeData.streets.find(s => s.name === name);
+      if (!meta) return;
+
+      state.selectedStreetName = name;
+      updateHighlightLayer("#facc15");
+      renderStreetList();
+
+      const oneWayLabel = meta.onewaySegments === 0
+        ? "Two-way"
+        : (meta.onewaySegments === meta.segmentCount ? "One-way" : `Mixed (${meta.onewaySegments}/${meta.segmentCount} one-way)`);
+
+      const addrHtml = meta.addrCount > 0
+        ? `<b>#${meta.addrMin}–#${meta.addrMax}</b> · ${escapeHtml(meta.addrPattern)} (${meta.addrCount} nodes)`
+        : "No OSM house numbers in bbox";
+
+      const badge = document.getElementById("selectedBadge");
+      badge.textContent = meta.highway || "road";
+      badge.className = "badge badge-info";
+
+      document.getElementById("selectedStreetDetails").innerHTML = `
+        <div style="font-weight:700; font-size:13.5px; color:var(--text); margin-bottom:5px;">${escapeHtml(meta.name)}</div>
+        <div class="row-wrap" style="margin-bottom:6px;">
+          <span class="badge ${meta.onewaySegments > 0 ? "badge-warn" : "badge-ok"}">${escapeHtml(oneWayLabel)}</span>
+          ${meta.lightRail ? `<span class="badge badge-tram">Light Rail / Tram</span>` : ""}
+          <span class="badge badge-muted">${meta.segmentCount} seg</span>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted);">House nos: ${addrHtml}</div>
+      `;
+
+      if (fly) {
+        fitToStreetBounds(meta.bounds, 16.5);
+      }
+
+      if (activePopup) activePopup.remove();
+      if (state.useFallbackCanvas || !map) return;
+      const popLngLat = clickLngLat || [
+        (meta.bounds[0][0] + meta.bounds[1][0]) / 2,
+        (meta.bounds[0][1] + meta.bounds[1][1]) / 2
+      ];
+      activePopup = new maplibregl.Popup({ offset: 8 })
+        .setLngLat(popLngLat)
+        .setHTML(`
+          <div style="font-weight:700; margin-bottom:4px;">${escapeHtml(meta.name)}</div>
+          <div style="font-size:11.5px; color:var(--muted);">Class: <b>${escapeHtml(meta.highway)}</b> · ${escapeHtml(oneWayLabel)}</div>
+          ${meta.lightRail ? `<div style="font-size:11px; color:var(--tram); font-weight:700; margin-top:2px;">Tram / Light Rail corridor</div>` : ""}
+          <div style="font-size:11px; color:var(--muted); margin-top:3px;">${addrHtml}</div>
+        `)
+        .addTo(map);
+    }
+
+    // =========================================================================
+    // 6. Blind Street ID Drill
+    // =========================================================================
+    function loadScore() {
+      const raw = lsGet(SCORE_KEY);
+      if (!raw) return;
+      try {
+        const s = JSON.parse(raw);
+        state.drill.best = Number(s.best) || 0;
+        state.drill.correct = Number(s.correct) || 0;
+        state.drill.total = Number(s.total) || 0;
+      } catch (e) {}
+      renderScore();
+    }
+
+    function saveScore() {
+      lsSet(SCORE_KEY, JSON.stringify({
+        best: state.drill.best,
+        correct: state.drill.correct,
+        total: state.drill.total
+      }));
+    }
+
+    function renderScore() {
+      document.getElementById("kpiStreak").textContent = String(state.drill.streak);
+      document.getElementById("kpiBest").textContent = String(state.drill.best);
+      document.getElementById("kpiAcc").textContent = state.drill.total > 0
+        ? `${Math.round((state.drill.correct / state.drill.total) * 100)}%`
+        : "—";
+    }
+
+    function prepareDrillPool() {
+      const all = state.activeData?.streets || [];
+      // Strictly exclude numeric-only names (/^\d+$/)
+      state.drill.pool = all.filter(s => isValidDrillStreetName(s.name));
+      document.getElementById("drillPoolBadge").textContent = `${state.drill.pool.length} streets`;
+    }
+
+    function startNextDrillQuestion() {
+      if (state.drill.pool.length < 4) {
+        showToast("Load station road data (at least 4 named streets) first", "warn");
+        return;
+      }
+
+      const pool = state.drill.pool;
+      // Pick random target avoiding immediate repeat
+      let target = pool[Math.floor(Math.random() * pool.length)];
+      if (state.drill.target && pool.length > 1) {
+        let tries = 0;
+        while (target.name === state.drill.target.name && tries < 6) {
+          target = pool[Math.floor(Math.random() * pool.length)];
+          tries++;
+        }
+      }
+
+      // Pick 3 distractors (preferring similar road class for realistic training)
+      const sameClass = pool.filter(s => s.name !== target.name && s.highway === target.highway);
+      const others = pool.filter(s => s.name !== target.name && s.highway !== target.highway);
+      const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
+      const distractors = [...shuffle(sameClass), ...shuffle(others)].slice(0, 3);
+      const choices = shuffle([target, ...distractors]);
+
+      state.drill.target = target;
+      state.drill.choices = choices;
+      state.drill.answered = false;
+
+      if (activePopup) activePopup.remove();
+      document.getElementById("drillPromptText").innerHTML =
+        `Which street is highlighted in <b>yellow</b> on the map? (${escapeHtml(state.activeStation.number)} — ${escapeHtml(state.activeStation.name)})`;
+      document.getElementById("drillFeedback").innerHTML = "";
+      document.getElementById("btnNextQuestion").textContent = "Skip / Next Street";
+
+      renderDrillChoices();
+      updateHighlightLayer("#facc15");
+      fitToStreetBounds(target.bounds, 16.5);
+    }
+
+    function renderDrillChoices() {
+      const container = document.getElementById("drillChoices");
+      if (!state.drill.target) {
+        container.innerHTML = "";
+        return;
+      }
+      container.innerHTML = state.drill.choices.map((c, idx) => `
+        <button class="choice-btn" data-idx="${idx}" ${state.drill.answered ? "disabled" : ""}>
+          <span class="key-cap">${idx + 1}</span>
+          <span>${escapeHtml(c.name)}</span>
+        </button>
+      `).join("");
+
+      container.querySelectorAll(".choice-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          answerDrill(parseInt(btn.getAttribute("data-idx"), 10));
+        });
+      });
+    }
+
+    function answerDrill(idx) {
+      if (!state.drill.target || state.drill.answered) return;
+      const picked = state.drill.choices[idx];
+      if (!picked) return;
+
+      state.drill.answered = true;
+      state.drill.total++;
+      const isCorrect = picked.name === state.drill.target.name;
+
+      if (isCorrect) {
+        state.drill.correct++;
+        state.drill.streak++;
+        if (state.drill.streak > state.drill.best) state.drill.best = state.drill.streak;
+        updateHighlightLayer("#22c55e");
+      } else {
+        state.drill.streak = 0;
+        updateHighlightLayer("#ef4444");
+      }
+      saveScore();
+      renderScore();
+
+      const buttons = document.querySelectorAll("#drillChoices .choice-btn");
+      buttons.forEach((btn, i) => {
+        btn.disabled = true;
+        const name = state.drill.choices[i].name;
+        if (name === state.drill.target.name) btn.classList.add("correct");
+        else if (i === idx && !isCorrect) btn.classList.add("wrong");
+      });
+
+      const t = state.drill.target;
+      const infoBits = [
+        t.onewaySegments > 0 ? "One-way" : "Two-way",
+        t.lightRail ? "Tram/Light Rail" : null,
+        t.addrCount > 0 ? `#${t.addrMin}–#${t.addrMax}` : null
+      ].filter(Boolean).join(" · ");
+
+      document.getElementById("drillFeedback").innerHTML = isCorrect
+        ? `<span style="color:var(--ok); font-weight:700;">Correct!</span> ${escapeHtml(t.name)} <span style="color:var(--muted);">(${escapeHtml(infoBits)})</span>`
+        : `<span style="color:var(--accent); font-weight:700;">Incorrect.</span> It's <b>${escapeHtml(t.name)}</b> <span style="color:var(--muted);">(${escapeHtml(infoBits)})</span>`;
+
+      document.getElementById("btnNextQuestion").textContent = "Next Street (N)";
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      const isExplore = mode === "explore";
+      document.getElementById("tabExplore").classList.toggle("active", isExplore);
+      document.getElementById("tabDrill").classList.toggle("active", !isExplore);
+      document.getElementById("tabExplore").setAttribute("aria-selected", String(isExplore));
+      document.getElementById("tabDrill").setAttribute("aria-selected", String(!isExplore));
+      document.getElementById("explorePanel").classList.toggle("hidden", !isExplore);
+      document.getElementById("drillPanel").classList.toggle("hidden", isExplore);
+
+      if (activePopup) activePopup.remove();
+      applyLayerVisibility();
+      updateHighlightLayer(isExplore ? "#facc15" : "#facc15");
+
+      if (!isExplore && !state.drill.target && state.drill.pool.length >= 4) {
+        startNextDrillQuestion();
+      }
+    }
+
+    // =========================================================================
+    // 7. Station Selection & UI Wiring
+    // =========================================================================
+    function renderStationOptions(filterText = "") {
+      const sel = document.getElementById("stationSelect");
+      const q = filterText.trim().toLowerCase();
+      const filtered = state.stations.filter(s =>
+        !q ||
+        s.number.toLowerCase().includes(q) ||
+        s.name.toLowerCase().includes(q) ||
+        (s.address || "").toLowerCase().includes(q)
+      );
+
+      sel.innerHTML = filtered.map(s =>
+        `<option value="${escapeHtml(s.number)}" ${s.number === state.activeStation.number ? "selected" : ""}>${escapeHtml(s.number)} — ${escapeHtml(s.name)}</option>`
+      ).join("");
+
+      if (filtered.length === 0) {
+        sel.innerHTML = `<option value="">No matching stations</option>`;
+      }
+    }
+
+    function renderStationMeta() {
+      const st = state.activeStation;
+      document.getElementById("stationZoneBadge").textContent = st.zone || "ME1";
+      const approxTag = st.coordinateStatus === "approx-15m-osm-offset"
+        ? ` <span class="badge badge-warn">approx offset</span>`
+        : "";
+      const notes = st.overrides?.notes
+        ? `<div style="margin-top:3px;">${escapeHtml(st.overrides.notes)}</div>`
+        : "";
+      document.getElementById("stationMeta").innerHTML = `
+        <div><b>${escapeHtml(st.address)}</b></div>
+        <div class="mono">${st.lat.toFixed(5)}, ${st.lng.toFixed(5)}${approxTag}</div>
+        ${notes}
+      `;
+    }
+
+    function selectStation(stationNumber, shouldFetch = true) {
+      const found = state.stations.find(s => s.number === stationNumber);
+      if (!found) return;
+      state.activeStation = found;
+      state.selectedStreetName = null;
+      state.drill.target = null;
+      state.drill.answered = false;
+      document.getElementById("drillChoices").innerHTML = "";
+      document.getElementById("drillFeedback").innerHTML = "";
+      document.getElementById("selectedStreetDetails").textContent =
+        "Click any highlighted street on the map (or choose from the list below) to inspect details.";
+      document.getElementById("selectedBadge").textContent = "Click map";
+      document.getElementById("selectedBadge").className = "badge badge-muted";
+
+      renderStationMeta();
+      updateStationMarker();
+      if (state.useFallbackCanvas) {
+        state.fb.centerLng = found.lng;
+        state.fb.centerLat = found.lat;
+        state.fb.zoom = 14.6;
+        scheduleFallbackRender();
+      } else if (map) {
+        map.jumpTo({ center: [found.lng, found.lat], zoom: 14.5, pitch: 0, bearing: 0 });
+      }
+      refreshMapData();
+      if (shouldFetch) {
+        fetchStationOverpass(found, false);
+      }
+    }
+
+    // Try loading stations.json on HTTP/GitHub Pages; fall back silently to DEFAULT_STATIONS
+    async function tryLoadExternalStations() {
+      if (window.location.protocol === "file:" || window.location.origin === "null") return;
+      try {
+        const resp = await fetch("./stations.json", { cache: "no-store" });
+        if (!resp.ok) return;
+        const json = await resp.json();
+        if (Array.isArray(json?.stations) && json.stations.length > 0) {
+          state.stations = json.stations;
+          renderStationOptions(document.getElementById("stationFilter").value);
+        }
+      } catch (e) {
+        // Standalone single-file / Canvas mode — keep DEFAULT_STATIONS
+      }
+    }
+
+    function wireEvents() {
+      // Theme toggle
+      const savedTheme = lsGet(THEME_KEY);
+      if (savedTheme === "light") document.documentElement.classList.replace("dark", "light");
+      document.getElementById("themeToggle").addEventListener("click", () => {
+        const html = document.documentElement;
+        const isDark = html.classList.contains("dark");
+        html.classList.toggle("dark", !isDark);
+        html.classList.toggle("light", isDark);
+        lsSet(THEME_KEY, isDark ? "light" : "dark");
+        if (state.useFallbackCanvas) scheduleFallbackRender();
+      });
+
+      // Mobile sidebar toggles
+      const sidebar = document.getElementById("sidebar");
+      document.getElementById("closeSidebarBtn").addEventListener("click", () => sidebar.classList.add("collapsed"));
+      document.getElementById("openSidebarBtn").addEventListener("click", () => sidebar.classList.remove("collapsed"));
+
+      // Station selector
+      document.getElementById("stationFilter").addEventListener("input", (e) => {
+        renderStationOptions(e.target.value);
+      });
+      document.getElementById("stationSelect").addEventListener("change", (e) => {
+        if (e.target.value) selectStation(e.target.value, true);
+      });
+
+      // Basemap selector
+      document.getElementById("basemapSelect").addEventListener("change", (e) => {
+        switchBasemap(e.target.value);
+      });
+
+      // Overpass buttons
+      document.getElementById("btnFetchOverpass").addEventListener("click", () => {
+        fetchStationOverpass(state.activeStation, true);
+      });
+      document.getElementById("btnClearCache").addEventListener("click", () => {
+        const num = state.activeStation.number;
+        state.memCache.delete(num);
+        lsRemove(CACHE_PREFIX + num);
+        state.activeData = null;
+        refreshMapData();
+        renderStreetList();
+        prepareDrillPool();
+        setStatus("CLEARED", "badge-muted", `Cache cleared for Station ${num}.`, "Click Fetch Live or Upload .json", "", false);
+        showToast(`Cache cleared for Station ${num}`, "info");
+      });
+
+      // Manual JSON Upload fallback
+      const fileInput = document.getElementById("jsonFileInput");
+      document.getElementById("btnUploadJson").addEventListener("click", () => fileInput.click());
+      fileInput.addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const raw = JSON.parse(String(reader.result));
+            let parsed = null;
+            if (Array.isArray(raw?.elements)) {
+              parsed = parseOverpassResponse(raw, state.activeStation);
+            } else if (raw?.roads && Array.isArray(raw?.streets)) {
+              parsed = raw;
+            } else {
+              throw new Error("Unrecognised JSON format (expected Overpass elements[] or app cache JSON).");
+            }
+            saveCachedStationData(state.activeStation.number, parsed);
+            applyStationData(parsed, "FILE JSON");
+            showToast(`Imported ${parsed.stats?.streetCount || parsed.streets.length} streets from ${file.name}`, "ok");
+          } catch (err) {
+            showToast(`Invalid JSON: ${err.message}`, "err", 4500);
+          } finally {
+            fileInput.value = "";
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // Export cache JSON
+      document.getElementById("btnExportJson").addEventListener("click", () => {
+        if (!state.activeData) return;
+        const blob = new Blob([JSON.stringify(state.activeData)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `frnsw-station-${state.activeStation.number}-roads.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(`Exported Station ${state.activeStation.number} cache JSON`, "ok");
+      });
+
+      // Mode tabs
+      document.getElementById("tabExplore").addEventListener("click", () => setMode("explore"));
+      document.getElementById("tabDrill").addEventListener("click", () => setMode("drill"));
+
+      // Layer toggles
+      document.getElementById("chkStreets").addEventListener("change", (e) => { state.toggles.streets = e.target.checked; applyLayerVisibility(); });
+      document.getElementById("chkOneWay").addEventListener("change", (e) => { state.toggles.oneWay = e.target.checked; applyLayerVisibility(); });
+      document.getElementById("chkTram").addEventListener("change", (e) => { state.toggles.tram = e.target.checked; applyLayerVisibility(); });
+      document.getElementById("chkOverrides").addEventListener("change", (e) => { state.toggles.overrides = e.target.checked; applyLayerVisibility(); });
+      document.getElementById("chkRadius").addEventListener("change", (e) => { state.toggles.radius = e.target.checked; applyLayerVisibility(); });
+
+      // Explore street filter
+      document.getElementById("streetSearch").addEventListener("input", renderStreetList);
+
+      // Drill controls
+      document.getElementById("btnNextQuestion").addEventListener("click", startNextDrillQuestion);
+      document.getElementById("btnCenterDrill").addEventListener("click", () => {
+        if (state.drill.target) fitToStreetBounds(state.drill.target.bounds, 16.5);
+      });
+      document.getElementById("btnResetScore").addEventListener("click", () => {
+        state.drill.streak = 0;
+        state.drill.best = 0;
+        state.drill.correct = 0;
+        state.drill.total = 0;
+        saveScore();
+        renderScore();
+        showToast("Drill score reset", "info");
+      });
+
+      // Keyboard shortcuts for Drill mode
+      window.addEventListener("keydown", (e) => {
+        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA")) return;
+        if (state.mode !== "drill") return;
+        if (["1", "2", "3", "4"].includes(e.key)) {
+          answerDrill(parseInt(e.key, 10) - 1);
+        } else if (e.key.toLowerCase() === "n" || e.key === "Enter") {
+          startNextDrillQuestion();
+        } else if (e.key.toLowerCase() === "r") {
+          if (state.drill.target) fitToStreetBounds(state.drill.target.bounds, 16.5);
+        }
+      });
+    }
+
+    // Boot immediately on DOMContentLoaded (don't wait for slow CDN images/styles)
+    document.addEventListener("DOMContentLoaded", () => {
+      renderStationOptions("");
+      renderStationMeta();
+      loadScore();
+      wireEvents();
+      tryLoadExternalStations();
+      initMap();
+      // Auto-fetch Station 001 (uses localStorage cache if available)
+      fetchStationOverpass(state.activeStation, false);
+    });
+  </script>
+</body>
+</html>
